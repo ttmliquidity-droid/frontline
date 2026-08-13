@@ -4,7 +4,7 @@
 
 [![Three.js](https://img.shields.io/badge/Three.js-000000?style=for-the-badge&logo=threedotjs&logoColor=white)](https://threejs.org)
 [![WebGL2](https://img.shields.io/badge/WebGL2-990000?style=for-the-badge&logo=webgl&logoColor=white)](https://get.webgl.org/webgl2/)
-[![WebAudio](https://img.shields.io/badge/WebAudio-FF6B6B?style=for-the-badge&logo=webcomponentsdotorg&logoColor=white)](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API)
+[![WebAudio](https://img.shields.io/badge/WebAudio-FF6B6B?style=for-the-badge)](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API)
 [![Zero Assets](https://img.shields.io/badge/Assets-Zero-00c6ff?style=for-the-badge)]()
 [![No Dependencies](https://img.shields.io/badge/dependencies-zero-8a2be2?style=for-the-badge)]()
 
