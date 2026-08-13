@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FRONTLINE OPS — Tactical FPS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --amber: #ff9a2e;
+    --amber-dim: rgba(255, 154, 46, 0.55);
+    --danger: #e03a2f;
+    --panel: rgba(10, 14, 18, 0.82);
+    --line: rgba(255, 255, 255, 0.09);
+    --txt: #e8e6e0;
+    --dim: #8b908f;
+    --font-head: 'Chakra Petch', 'Segoe UI', sans-serif;
+    --font-num: 'Rajdhani', 'Segoe UI', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #05070a; }
+
+  body { font-family: var(--font-head); color: var(--txt); user-select: none; }
+
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+  /* ------------------------------------------------------------------ */
+  /* HUD core                                                           */
+  /* ------------------------------------------------------------------ */
+  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; display: none; }
+
+  /* Crosshair */
+  #crosshair { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+  #crosshair .bar {
+    position: absolute; background: rgba(255,255,255,0.92);
+    box-shadow: 0 0 2px rgba(0,0,0,0.9);
+  }
+  #crosshair .t { left: -1px; top: -14px; width: 2px; height: 7px; }
+  #crosshair .b { left: -1px; top: 7px; width: 2px; height: 7px; }
+  #crosshair .l { top: -1px; left: -14px; height: 2px; width: 7px; }
+  #crosshair .r { top: -1px; left: 7px; height: 2px; width: 7px; }
+  #crosshair .dot { position: absolute; left: -1px; top: -1px; width: 2px; height: 2px; border-radius: 50%; background: rgba(255,255,255,0.95); }
+
+  /* Hitmarker */
+  #hitmarker { position: absolute; left: 50%; top: 50%; width: 0; height: 0; opacity: 0; }
+  #hitmarker .h {
+    position: absolute; width: 9px; height: 2px; background: #fff;
+    box-shadow: 0 0 2px rgba(0,0,0,0.9);
+  }
+  #hitmarker .n { left: -2px; top: -13px; transform: rotate(45deg); }
+  #hitmarker .s { left: -7px; top: 11px; transform: rotate(45deg); }
+  #hitmarker .e { left: -2px; top: 11px; transform: rotate(-45deg); }
+  #hitmarker .w { left: -7px; top: -13px; transform: rotate(-45deg); }
+  #hitmarker.kill .h { background: var(--danger); }
+  #hitmarker.show { animation: hm 0.22s ease-out; }
+  @keyframes hm {
+    0%   { opacity: 1; transform: scale(1.35); }
+    60%  { opacity: 1; transform: scale(0.9); }
+    100% { opacity: 0; transform: scale(1); }
+  }
+
+  /* Damage vignette */
+  #damage { position: absolute; inset: 0; opacity: 0;
+    background: radial-gradient(ellipse at center, transparent 42%, rgba(160,0,0,0.55) 100%); }
+
+  /* Directional damage indicators */
+  #dirs { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+  #dirs .d { position: absolute; width: 0; height: 0; opacity: 0; }
+  #dirs .d span {
+    position: absolute; left: -8px; top: -8px; width: 16px; height: 16px;
+    clip-path: polygon(50% 100%, 0 0, 100% 0);
+    background: linear-gradient(to bottom, rgba(224,58,47,0.1), rgba(224,58,47,0.95));
+    transform-origin: center;
+  }
+  #dirs .d.n  { transform: translateY(-88px); }
+  #dirs .d.s  { transform: translateY(88px) rotate(180deg); }
+  #dirs .d.e  { transform: translateX(88px) rotate(90deg); }
+  #dirs .d.w  { transform: translateX(-88px) rotate(-90deg); }
+
+  /* Health — bottom left */
+  #healthwrap { position: absolute; left: 42px; bottom: 40px; width: 300px; }
+  #healthlabel { font-size: 11px; letter-spacing: 3px; color: var(--dim); margin-bottom: 6px; }
+  #healthbar { height: 6px; background: rgba(255,255,255,0.08); border: 1px solid var(--line); position: relative; overflow: hidden; }
+  #healthfill { position: absolute; inset: 0; transform-origin: left; background: linear-gradient(90deg, #3fd26e, #a8e063); transition: transform 0.18s ease-out; }
+  #healthbar.low #healthfill { background: linear-gradient(90deg, #d23f3f, #ff9a2e); animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity: 0.55; } }
+  #healthnum { position: absolute; right: 0; top: -18px; font-family: var(--font-num); font-size: 20px; font-weight: 600; color: #cfd8cf; }
+
+  /* Ammo — bottom right */
+  #ammowrap { position: absolute; right: 42px; bottom: 34px; text-align: right; }
+  #weaponname { font-size: 12px; letter-spacing: 4px; color: var(--dim); margin-bottom: 2px; }
+  #ammo { font-family: var(--font-num); font-size: 44px; font-weight: 700; line-height: 1; color: #f2f0ea; }
+  #ammo.low { color: var(--danger); animation: pulse 0.6s infinite; }
+  #reserve { font-family: var(--font-num); font-size: 20px; font-weight: 600; color: var(--dim); }
+  #reloadhint { position: absolute; right: 0; top: -26px; font-size: 10px; letter-spacing: 2px; color: var(--amber); opacity: 0; }
+  #reloadhint.show { opacity: 1; animation: pulse 0.8s infinite; }
+
+  /* Objective — top center */
+  #objective { position: absolute; top: 58px; left: 50%; transform: translateX(-50%); text-align: center; }
+  #objective .o1 { font-size: 14px; font-weight: 600; letter-spacing: 3px; color: #f2f0ea; }
+  #objective .o2 { font-size: 10px; letter-spacing: 2px; color: var(--dim); margin-top: 3px; }
+
+  /* Compass — top center strip */
+  #compasswrap { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); width: 420px; height: 26px;
+    overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); }
+  #compass { position: absolute; top: 0; left: 0; height: 26px; white-space: nowrap; will-change: transform; }
+  #compass .tick { display: inline-block; position: relative; width: 40px; text-align: center; }
+  #compass .tick::before { content: ''; position: absolute; top: 2px; left: 50%; width: 1px; height: 6px; background: rgba(255,255,255,0.55); }
+  #compass .tick b { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); font-size: 9px; letter-spacing: 1px; color: var(--dim); }
+  #compass .tick.cardinal b { color: var(--amber); font-weight: 700; }
+  #compass .tick.cardinal::before { height: 9px; background: var(--amber); }
+  #compassmark { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 0; height: 0; z-index: 2;
+    border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 7px solid var(--amber); }
+
+  /* Kill feed — top right */
+  #killfeed { position: absolute; top: 58px; right: 26px; text-align: right; }
+  #killfeed .kf { font-size: 12px; letter-spacing: 1px; padding: 2px 0; opacity: 0; animation: kf 4s forwards; }
+  #killfeed .kf .me { color: var(--amber); font-weight: 700; }
+  #killfeed .kf .enemy { color: #fff; }
+  #killfeed .kf .head { color: var(--danger); font-weight: 700; }
+  @keyframes kf {
+    0% { opacity: 0; transform: translateX(14px); }
+    8% { opacity: 1; transform: none; }
+    82% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  /* Score — top left */
+  #scorewrap { position: absolute; top: 58px; left: 26px; }
+  #scorelabel { font-size: 10px; letter-spacing: 3px; color: var(--dim); }
+  #score { font-family: var(--font-num); font-size: 30px; font-weight: 700; color: var(--amber); line-height: 1; }
+  #waveinfo { font-size: 10px; letter-spacing: 2px; color: var(--dim); margin-top: 4px; }
+
+  /* Wave banner */
+  #wavebanner { position: absolute; left: 50%; top: 32%; transform: translate(-50%, -50%); text-align: center; opacity: 0; pointer-events: none; }
+  #wavebanner.show { animation: wb 3.4s ease-out; }
+  #wavebanner .w1 { font-size: 64px; font-weight: 700; letter-spacing: 14px; color: #fff; text-shadow: 0 0 24px rgba(255,154,46,0.5), 0 0 60px rgba(255,154,46,0.25); }
+  #wavebanner .w2 { font-size: 14px; letter-spacing: 8px; color: var(--amber); margin-top: 4px; }
+  @keyframes wb {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(1.2); }
+    12% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    78% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  /* Floating score popup */
+  #popup { position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%); font-family: var(--font-num); font-size: 26px; font-weight: 700; color: var(--amber); opacity: 0; text-shadow: 0 0 10px rgba(0,0,0,0.8); }
+  #popup.show { animation: pop 1s ease-out; }
+  @keyframes pop {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(0.7); }
+    15% { opacity: 1; transform: translate(-50%, -52%) scale(1.1); }
+    100% { opacity: 0; transform: translate(-50%, -70%) scale(1); }
+  }
+
+  /* FPS counter */
+  #fps { position: absolute; right: 10px; bottom: 8px; font-family: var(--font-num); font-size: 11px; color: rgba(255,255,255,0.35); letter-spacing: 1px; }
+
+  /* ------------------------------------------------------------------ */
+  /* Overlays (menus)                                                   */
+  /* ------------------------------------------------------------------ */
+  .overlay {
+    position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at 50% 35%, rgba(20,26,32,0.55), rgba(4,6,9,0.94));
+    backdrop-filter: blur(3px);
+  }
+  .overlay.hidden { display: none; }
+
+  .panel { width: 560px; max-width: 92vw; padding: 44px 48px; background: var(--panel);
+    border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.05);
+    position: relative; }
+
+  .panel::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--amber), transparent); }
+
+  .logo { text-align: center; margin-bottom: 28px; }
+  .logo .game-title { font-size: 46px; font-weight: 700; letter-spacing: 12px; color: #f5f2ea;
+    text-shadow: 0 0 30px rgba(255,154,46,0.45); }
+  .logo .game-sub { font-size: 11px; letter-spacing: 7px; color: var(--amber); margin-top: 6px; }
+
+  .btn {
+    display: block; width: 100%; padding: 14px; margin: 8px 0; border: 1px solid rgba(255,154,46,0.4);
+    background: linear-gradient(180deg, rgba(255,154,46,0.16), rgba(255,154,46,0.05));
+    color: #f5f2ea; font-family: var(--font-head); font-size: 14px; font-weight: 600; letter-spacing: 4px;
+    cursor: pointer; transition: all 0.15s ease; text-transform: uppercase;
+  }
+  .btn:hover { background: linear-gradient(180deg, rgba(255,154,46,0.4), rgba(255,154,46,0.15));
+    box-shadow: 0 0 22px rgba(255,154,46,0.35); border-color: var(--amber); }
+  .btn.primary { background: linear-gradient(180deg, #ffb054, #e57e12); color: #141007;
+    border-color: #ffb054; box-shadow: 0 8px 30px rgba(255,154,46,0.35); }
+  .btn.primary:hover { box-shadow: 0 10px 44px rgba(255,154,46,0.55); filter: brightness(1.06); }
+  .btn.ghost { border-color: rgba(255,255,255,0.16); background: rgba(255,255,255,0.03); }
+  .btn.ghost:hover { border-color: rgba(255,255,255,0.4); background: rgba(255,255,255,0.08); box-shadow: none; }
+
+  .row { display: flex; gap: 8px; margin: 8px 0; }
+  .row .btn { margin: 0; }
+
+  .setting { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .setting label { font-size: 11px; letter-spacing: 3px; color: var(--dim); text-transform: uppercase; }
+  .setting .val { font-family: var(--font-num); font-size: 16px; color: var(--amber); font-weight: 600; }
+  input[type="range"] { -webkit-appearance: none; width: 180px; height: 3px; background: rgba(255,255,255,0.15); outline: none; }
+  input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--amber); cursor: pointer; box-shadow: 0 0 8px rgba(255,154,46,0.6); }
+
+  .seg { display: flex; gap: 6px; }
+  .seg button { flex: 1; padding: 8px 4px; font-family: var(--font-head); font-size: 10px; letter-spacing: 2px;
+    background: rgba(255,255,255,0.05); color: var(--dim); border: 1px solid var(--line); cursor: pointer; transition: all 0.12s; }
+  .seg button.on { background: rgba(255,154,46,0.22); color: var(--amber); border-color: var(--amber); }
+
+  .controls { margin-top: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 26px; }
+  .controls .c { display: flex; justify-content: space-between; font-size: 11px; letter-spacing: 1px; }
+  .controls .c b { font-family: var(--font-num); color: var(--amber); font-size: 13px; font-weight: 600; }
+
+  .section-title { font-size: 10px; letter-spacing: 4px; color: var(--dim); margin: 20px 0 8px; }
+
+  #gameover .panel .stats { display: flex; justify-content: space-between; margin: 20px 0; }
+  #gameover .stat { text-align: center; flex: 1; }
+  #gameover .stat .v { font-family: var(--font-num); font-size: 30px; font-weight: 700; color: var(--amber); }
+  #gameover .stat .k { font-size: 9px; letter-spacing: 2px; color: var(--dim); margin-top: 2px; }
+
+  #loading { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
+    background: #05070a; transition: opacity 0.6s; }
+  #loading .l { text-align: center; }
+  #loading .t { font-size: 30px; letter-spacing: 10px; color: #f5f2ea; animation: loadpulse 1.4s infinite; }
+  #loading .s { margin-top: 12px; font-size: 10px; letter-spacing: 5px; color: var(--dim); }
+  @keyframes loadpulse { 50% { opacity: 0.4; } }
+
+  .hint-text { text-align: center; font-size: 11px; color: var(--dim); letter-spacing: 2px; margin-top: 18px; }
+</style>
+</head>
+<body>
+
+<canvas id="game"></canvas>
+
+<!-- ============================ HUD ============================ -->
+<div id="hud">
+  <div id="crosshair">
+    <div class="bar t"></div><div class="bar b"></div><div class="bar l"></div><div class="bar r"></div>
+    <div class="dot"></div>
+  </div>
+  <div id="hitmarker"><div class="h n"></div><div class="h s"></div><div class="h e"></div><div class="h w"></div></div>
+  <div id="damage"></div>
+  <div id="dirs"><div class="d n"><span></span></div><div class="d s"><span></span></div><div class="d e"><span></span></div><div class="d w"><span></span></div></div>
+
+  <div id="compasswrap"><div id="compass"></div><div id="compassmark"></div></div>
+  <div id="objective"><div class="o1" id="obj1">NEUTRALIZE HOSTILES</div><div class="o2" id="obj2">WAVE INBOUND</div></div>
+
+  <div id="killfeed"></div>
+  <div id="scorewrap">
+    <div id="scorelabel">SCORE</div>
+    <div id="score">0</div>
+    <div id="waveinfo">WAVE 1</div>
+  </div>
+
+  <div id="healthwrap">
+    <div id="healthlabel">OPERATIVE STATUS</div>
+    <div id="healthbar"><div id="healthfill"></div></div>
+    <div id="healthnum">100</div>
+  </div>
+
+  <div id="ammowrap">
+    <div id="reloadhint">RELOADING</div>
+    <div id="weaponname">MK-17 RIFLE</div>
+    <div><span id="ammo">30</span> <span id="reserve">/ 120</span></div>
+  </div>
+
+  <div id="wavebanner"><div class="w1" id="wb1">WAVE 1</div><div class="w2" id="wb2">HOSTILES INBOUND</div></div>
+  <div id="popup"></div>
+  <div id="fps">60 FPS</div>
+</div>
+
+<!-- ============================ MAIN MENU ============================ -->
+<div id="menu" class="overlay">
+  <div class="panel">
+    <div class="logo">
+      <div class="game-title">FRONTLINE OPS</div>
+      <div class="game-sub">TACTICAL COMBAT SHOWCASE</div>
+    </div>
+    <button class="btn primary" id="btnDeploy">▶ &nbsp;DEPLOY</button>
+    <div class="section-title">RENDER QUALITY</div>
+    <div class="seg" id="segQuality">
+      <button data-q="Low">LOW</button>
+      <button data-q="Medium">MEDIUM</button>
+      <button data-q="High">HIGH</button>
+      <button data-q="Ultra" class="on">ULTRA</button>
+    </div>
+    <div class="setting"><label>Sensitivity</label><input type="range" id="sens" min="0.5" max="3" step="0.1" value="1.4"></div>
+    <div class="setting"><label>Sound</label><span class="val" id="muteVal">ON</span></div>
+    <div class="section-title">CONTROLS</div>
+    <div class="controls">
+      <div class="c"><span>Move</span><b>W A S D</b></div>
+      <div class="c"><span>Sprint</span><b>SHIFT</b></div>
+      <div class="c"><span>Crouch</span><b>C</b></div>
+      <div class="c"><span>Jump</span><b>SPACE</b></div>
+      <div class="c"><span>Fire</span><b>LMB</b></div>
+      <div class="c"><span>Aim Down Sights</span><b>RMB</b></div>
+      <div class="c"><span>Reload</span><b>R</b></div>
+      <div class="c"><span>Pause</span><b>ESC</b></div>
+      <div class="c"><span>Mute</span><b>M</b></div>
+    </div>
+    <div class="hint-text">CLICK DEPLOY TO LOCK YOUR CURSOR AND ENTER COMBAT</div>
+  </div>
+</div>
+
+<!-- ============================ PAUSE ============================ -->
+<div id="pause" class="overlay hidden">
+  <div class="panel">
+    <div class="logo"><div class="game-title" style="font-size:34px;">PAUSED</div></div>
+    <button class="btn primary" id="btnResume">RESUME</button>
+    <div class="section-title">RENDER QUALITY</div>
+    <div class="seg" id="segQuality2">
+      <button data-q="Low">LOW</button><button data-q="Medium">MEDIUM</button>
+      <button data-q="High">HIGH</button><button data-q="Ultra" class="on">ULTRA</button>
+    </div>
+    <div class="setting"><label>Sensitivity</label><input type="range" id="sens2" min="0.5" max="3" step="0.1" value="1.4"></div>
+    <div class="row">
+      <button class="btn ghost" id="btnRestart">RESTART MISSION</button>
+      <button class="btn ghost" id="btnQuit">ABORT TO MENU</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ GAME OVER ============================ -->
+<div id="gameover" class="overlay hidden">
+  <div class="panel">
+    <div class="logo">
+      <div class="game-title" style="font-size:38px; color:#e03a2f;">K.I.A.</div>
+      <div class="game-sub">MISSION FAILED</div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="v" id="goScore">0</div><div class="k">SCORE</div></div>
+      <div class="stat"><div class="v" id="goKills">0</div><div class="k">ELIMINATIONS</div></div>
+      <div class="stat"><div class="v" id="goWave">0</div><div class="k">WAVE REACHED</div></div>
+      <div class="stat"><div class="v" id="goAcc">0%</div><div class="k">ACCURACY</div></div>
+    </div>
+    <button class="btn primary" id="btnRedeploy">↻ &nbsp;REDEPLOY</button>
+    <button class="btn ghost" id="btnMenu2">MAIN MENU</button>
+  </div>
+</div>
+
+<div id="loading"><div class="l"><div class="t">FRONTLINE OPS</div><div class="s">ASSEMBLING THEATER OF OPERATIONS</div></div></div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
